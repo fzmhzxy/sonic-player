@@ -1,1 +1,40 @@
+# Node / npm
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+package-lock.json
+
+# Android / Gradle 构建产物
+build/
+.gradle/
+local.properties
+*.aab
+*.aar
+*.dex
+*.class
+.cxx/
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+gen/
+captures/
+
+# Capacitor 生成物（由 cap sync 生成，不入库）
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.plugins.json
+android/capacitor.settings.gradle
+
+# OS / 编辑器
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+
+# 隐私与工作缓存
+*.log
+.screenshots/
+.workbuddy/
 
