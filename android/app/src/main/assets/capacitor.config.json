@@ -1,0 +1,21 @@
+{
+	"appId": "com.sonicplayer.app",
+	"appName": "声波播放器",
+	"webDir": "www",
+	"server": {
+		"androidScheme": "http",
+		"allowNavigation": [
+			"*"
+		],
+		"cleartext": true
+	},
+	"android": {
+		"allowMixedContent": true,
+		"captureInput": false
+	},
+	"plugins": {
+		"CapacitorHttp": {
+			"enabled": true
+		}
+	}
+}

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0d0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>声波 · 音乐播放器</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="app">
+  <!-- 抽屉遮罩（手机） -->
+  <div class="drawer-mask" id="drawerMask"></div>
+
+  <!-- 侧边栏（桌面常驻 / 手机抽屉） -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-logo">♫</span>
+      <span class="brand-name">声波</span>
+      <button class="icon-btn sidebar-close" id="btnCloseDrawer" title="关闭菜单">✕</button>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-view="alist">
+        <span class="nav-ico">☁</span><span> Alist 曲库</span>
+      </button>
+      <button class="nav-item" data-view="local">
+        <span class="nav-ico">♬</span><span> 本地音乐</span>
+      </button>
+      <button class="nav-item" data-view="favorites">
+        <span class="nav-ico">♥</span><span> 我的收藏</span>
+      </button>
+      <button class="nav-item" data-view="playlists">
+        <span class="nav-ico">▤</span><span> 我的歌单</span>
+      </button>
+      <button class="nav-item" data-view="queue">
+        <span class="nav-ico">≡</span><span> 播放队列</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <button class="nav-item" id="btnSettings">
+        <span class="nav-ico">⚙</span><span> 设置</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- 主内容区 -->
+  <main class="main">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn mobile-only" id="btnMenu">☰</button>
+        <button class="icon-btn mobile-only" id="btnBack" title="返回">‹</button>
+        <h1 id="viewTitle">Alist 曲库</h1>
+      </div>
+      <div class="topbar-right">
+        <div class="search-box">
+          <span class="search-ico">⌕</span>
+          <input type="text" id="searchInput" placeholder="搜索当前列表…" autocomplete="off">
+        </div>
+        <button class="icon-btn mobile-only" id="btnSettingsMobile">⚙</button>
+      </div>
+    </header>
+
+    <!-- Alist 视图 -->
+    <section class="view active" id="view-alist">
+      <div id="alistConnect" class="connect-card">
+        <div class="connect-head">
+          <div>
+            <h2>连接 Alist</h2>
+            <p>填入你的 Alist 服务信息，即可在线播放云端音乐。</p>
+          </div>
+          <span class="cloud-big">☁</span>
+        </div>
+        <div class="form-grid">
+          <label>服务地址<input type="url" id="alistServer" placeholder="https://alist.example.com"></label>
+          <label>访问令牌 Token<input type="password" id="alistToken" placeholder="在 Alist 管理后台生成"></label>
+          <label>音乐目录（可选）<input type="text" id="alistPath" value="/" placeholder="/音乐"></label>
+          <label>或 用户名<input type="text" id="alistUser" placeholder="留空则用 Token"></label>
+          <label>或 密码<input type="password" id="alistPass" placeholder="与用户名配套"></label>
+        </div>
+        <div class="connect-actions">
+          <button class="btn primary" id="btnConnect">连接并加载</button>
+          <span class="hint" id="alistHint">支持 Token 直接登录，或用户名 + 密码自动获取 Token。</span>
+        </div>
+      </div>
+
+      <div id="alistBrowser" class="hidden">
+        <div class="breadcrumb" id="breadcrumb"></div>
+        <div class="toolbar">
+          <span class="muted" id="alistCount"></span>
+          <div class="toolbar-actions">
+            <button class="btn ghost sm" id="btnCastList" title="把当前目录所有歌曲推送到达菲">📡 推送列表</button>
+            <button class="btn ghost sm" id="btnRefreshList">↻ 刷新</button>
+            <button class="btn ghost sm" id="btnEditAlist" title="修改 Alist 连接配置">⚙ 设置</button>
+          </div>
+        </div>
+        <div id="alistFolders" class="folder-grid"></div>
+        <div id="alistTracks" class="track-list"></div>
+      </div>
+    </section>
+
+    <!-- 本地音乐视图 -->
+    <section class="view" id="view-local">
+      <div class="drop-zone" id="dropZone">
+        <div class="drop-ico">♬</div>
+        <h2>把音乐拖到这里</h2>
+        <p>或点击下方按钮选择音频文件 / 整个文件夹</p>
+        <div class="drop-actions">
+          <button class="btn primary" id="btnPickFiles">选择文件</button>
+          <button class="btn ghost" id="btnPickFolder">选择文件夹</button>
+        </div>
+        <input type="file" id="fileInput" multiple accept="audio/*" hidden>
+        <input type="file" id="folderInput" webkitdirectory directory multiple hidden>
+      </div>
+      <div class="toolbar">
+        <span class="muted" id="localCount"></span>
+        <button class="btn ghost sm" id="btnClearLocal">清空</button>
+      </div>
+      <div id="localTracks" class="track-list"></div>
+    </section>
+
+    <!-- 收藏视图 -->
+    <section class="view" id="view-favorites">
+      <div class="toolbar">
+        <span class="muted" id="favCount"></span>
+        <div class="toolbar-actions">
+          <button class="btn ghost sm" id="btnCastFav" title="把收藏的云端歌曲推送到达菲">📡 推送列表</button>
+        </div>
+      </div>
+      <div id="favTracks" class="track-list"></div>
+    </section>
+
+    <!-- 队列视图 -->
+    <section class="view" id="view-queue">
+      <div class="toolbar">
+        <span class="muted" id="queueCount"></span>
+        <div class="toolbar-actions">
+          <button class="btn ghost sm" id="btnCastQueue" title="把当前播放队列的云端歌曲推送到达菲">📡 推送列表</button>
+          <button class="btn ghost sm" id="btnClearQueue">清空队列</button>
+        </div>
+      </div>
+      <div id="queueTracks" class="track-list"></div>
+    </section>
+
+    <!-- 歌单视图 -->
+    <section class="view" id="view-playlists">
+      <!-- 歌单列表 -->
+      <div id="plHome">
+        <div class="toolbar">
+          <span class="muted" id="plCount"></span>
+          <div class="toolbar-actions">
+            <button class="btn ghost sm" id="btnPlImport" title="从 JSON 文件导入歌单">⇩ 导入</button>
+            <button class="btn ghost sm" id="btnPlExport" title="把歌单导出为 JSON 文件备份">⇧ 导出</button>
+            <button class="btn primary sm" id="btnPlCreate">＋ 新建歌单</button>
+          </div>
+        </div>
+        <p class="muted pl-tip">歌单自动保存在本机（关掉再开仍在）。云端歌曲可跨设备备份；本地文件需在新设备重新导入。用「导出 / 导入」可备份或在手机与电脑间迁移。</p>
+        <input type="file" id="plImportFile" accept="application/json,.json" hidden>
+        <div id="plGrid" class="pl-grid"></div>
+      </div>
+      <!-- 单个歌单详情 -->
+      <div id="plDetail" class="hidden">
+        <div class="toolbar">
+          <div class="toolbar-actions">
+            <button class="btn ghost sm" id="btnPlBack">‹ 返回歌单</button>
+          </div>
+          <div class="toolbar-actions">
+            <button class="btn ghost sm" id="btnCastPl" title="把该歌单的云端歌曲推送到达菲">📡 推送列表</button>
+            <button class="btn ghost sm" id="btnPlPlayAll">▶ 播放全部</button>
+            <button class="btn ghost sm" id="btnPlRename">重命名</button>
+            <button class="btn ghost sm" id="btnPlDelete">删除</button>
+          </div>
+        </div>
+        <h2 class="pl-detail-title" id="plDetailName"></h2>
+        <div id="plTracks" class="track-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 底部播放条 -->
+  <div class="playerbar" id="playerbar">
+    <div class="pb-song">
+      <div class="cover" id="pbCover">♫</div>
+      <div class="pb-meta">
+        <div class="pb-title" id="pbTitle">未在播放</div>
+        <div class="pb-artist" id="pbArtist">选择一首歌曲开始</div>
+      </div>
+      <button class="icon-btn fav-btn" id="btnFav" title="收藏">♡</button>
+    </div>
+
+    <div class="pb-center">
+      <div class="pb-controls">
+        <button class="icon-btn" id="btnShuffle" title="随机">⤨</button>
+        <button class="icon-btn" id="btnPrev" title="上一首">⏮</button>
+        <button class="play-btn" id="btnPlay" title="播放/暂停">▶</button>
+        <button class="icon-btn" id="btnNext" title="下一首">⏭</button>
+        <button class="icon-btn" id="btnRepeat" title="循环">↻</button>
+      </div>
+      <div class="pb-progress">
+        <span class="time" id="timeCur">0:00</span>
+        <input type="range" id="seek" min="0" max="1000" value="0" step="1">
+        <span class="time" id="timeDur">0:00</span>
+      </div>
+    </div>
+
+    <div class="pb-right">
+      <span class="vol-ico">🔊</span>
+      <input type="range" id="volume" min="0" max="100" value="80">
+      <button class="icon-btn" id="btnExpand" title="展开播放器">⤢</button>
+    </div>
+  </div>
+</div>
+
+<!-- 全屏播放器（手机） -->
+<div class="full-player" id="fullPlayer">
+  <div class="fp-head">
+    <button class="icon-btn" id="btnCollapse">⌄</button>
+    <span>正在播放</span>
+    <button class="icon-btn" id="btnFav2">♡</button>
+  </div>
+  <div class="fp-cover" id="fpCover">♫</div>
+  <div class="fp-info">
+    <h2 id="fpTitle">未在播放</h2>
+    <p id="fpArtist">选择一首歌曲开始</p>
+  </div>
+  <div class="fp-lyrics" id="fpLyrics"><p class="lyric-line">♪ 暂无歌词</p></div>
+  <div class="fp-progress">
+    <input type="range" id="seek2" min="0" max="1000" value="0" step="1">
+    <div class="fp-times"><span id="timeCur2">0:00</span><span id="timeDur2">0:00</span></div>
+  </div>
+  <div class="fp-controls">
+    <button class="icon-btn" id="btnShuffle2">⤨</button>
+    <button class="icon-btn big" id="btnPrev2">⏮</button>
+    <button class="play-btn large" id="btnPlay2">▶</button>
+    <button class="icon-btn big" id="btnNext2">⏭</button>
+    <button class="icon-btn" id="btnRepeat2">↻</button>
+  </div>
+</div>
+
+<!-- 设置弹窗 -->
+<div class="modal" id="settingsModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>设置</h2>
+      <button class="icon-btn" id="btnCloseSettings">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="setting-row">音量
+        <input type="range" id="volume2" min="0" max="100" value="80">
+      </label>
+      <label class="setting-row">默认循环模式
+        <select id="repeatSelect">
+          <option value="all">列表循环</option>
+          <option value="one">单曲循环</option>
+          <option value="off">不循环</option>
+        </select>
+      </label>
+      <label class="setting-row toggle">按文件名解析歌手 - 标题
+        <input type="checkbox" id="parseNames" checked>
+      </label>
+      <label class="setting-row toggle">自动加载同名 .lrc 歌词
+        <input type="checkbox" id="autoLrc" checked>
+      </label>
+
+      <div class="lms-section">
+        <div class="lms-title">📡 达菲 / LMS 推流</div>
+        <p class="lms-tip">把 Alist 歌曲推送到局域网内的达菲播放器播放。达菲是基于 LMS 的数播，推送时由达菲直接读取 Alist 音频，音质与本机播放无关。</p>
+        <label class="setting-row">达菲地址
+          <input type="text" id="lmsHost" placeholder="http://192.168.1.50:9000">
+        </label>
+        <label class="setting-row">播放器
+          <span class="lms-player-wrap">
+            <select id="lmsPlayerSelect"><option value="">（未发现，请手动填写 ID）</option></select>
+            <button class="btn ghost sm" id="btnDiscoverLms">自动发现</button>
+          </span>
+        </label>
+        <label class="setting-row">播放器 ID（MAC）
+          <input type="text" id="lmsPlayer" placeholder="如 00:04:20:ab:cd:ef">
+        </label>
+        <label class="setting-row">达菲音量
+          <input type="range" id="lmsVolume" min="0" max="100" value="60">
+        </label>
+        <div class="lms-actions">
+          <button class="btn ghost sm" id="btnLmsTest">▶ 测试播放</button>
+          <button class="btn ghost sm" id="btnLmsDiagnose">🔍 诊断连接</button>
+        </div>
+        <p class="lms-note">播放器 ID 可在达菲 Web 界面「设置 → 播放器」中查看。若「自动发现」失败（LMS 未开放跨域），请手动填写 ID。推送需保证达菲能访问你的 Alist 地址。</p>
+      </div>
+
+      <div class="about">
+        <strong>声波 · 音乐播放器 <span style="opacity:.6">v2</span></strong>
+        <p>支持 Alist 云端曲库与本地音乐，手机 / 电脑浏览器通用。可“添加到主屏幕”获得 App 体验。</p>
+        <p class="muted">Alist 令牌保存在本机浏览器中，不会上传到任何服务器。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 选曲：加入歌单弹窗 -->
+<div class="modal" id="pickModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>加入歌单</h2>
+      <button class="icon-btn" id="pickClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="muted" id="pickSongName" style="margin:0;font-size:12.5px"></p>
+      <div id="pickList" class="pick-list"></div>
+      <div class="pick-new">
+        <input type="text" id="pickNewName" placeholder="或新建歌单并加入…">
+        <button class="btn primary sm" id="pickNewBtn">新建并加入</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 新建/重命名歌单弹窗 -->
+<div class="modal" id="nameModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="nameModalTitle">新建歌单</h2>
+      <button class="icon-btn" id="nameClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="setting-row">歌单名称
+        <input type="text" id="nameInput" placeholder="例如：通勤、健身、睡前">
+      </label>
+      <div class="modal-actions">
+        <button class="btn ghost" id="nameCancel">取消</button>
+        <button class="btn primary" id="nameOk">确定</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 提示条 -->
+<div class="toast" id="toast"></div>
+<audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
+
+<script src="app.js"></script>
+</body>
+</html>

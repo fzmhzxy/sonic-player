@@ -1,0 +1,17 @@
+{
+  "name": "sonic-player",
+  "version": "2.0.0",
+  "description": "跨平台音乐播放器：Alist 云端曲库 + 本地音乐 + 达菲/LMS 推流（PWA + Android）",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "sync": "cap sync android",
+    "build:android": "cap sync android && cd android && gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.4",
+    "@capacitor/cli": "^6.2.4",
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/app": "^6.0.3"
+  }
+}
